@@ -1,7 +1,7 @@
 # Bun CI image with the browser and tooling used by gpu-ai's quality lane.
 FROM mirror.gcr.io/node:24-bookworm-slim AS node
 
-FROM mirror.gcr.io/oven/bun:1.4.2-slim
+FROM mirror.gcr.io/oven/bun:1.4.5-slim
 
 LABEL org.opencontainers.image.source="https://github.com/e2enetworks-oss/platform-images" \
       org.opencontainers.image.description="Bun 1.4 CI image with Playwright Chromium and oxlint" \
@@ -22,7 +22,7 @@ RUN apt-get update -y && \
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/playwright-browsers
 RUN mkdir -p /opt/ci-tools && \
     cd /opt/ci-tools && \
-    bun add oxlint@1.82.0 playwright@1.63.0 && \
+    bun add oxlint@1.96.0 playwright@1.63.0 && \
     ln -s /opt/ci-tools/node_modules/.bin/oxlint /usr/local/bin/oxlint && \
     ln -s /opt/ci-tools/node_modules/.bin/playwright /usr/local/bin/playwright && \
     playwright install --with-deps chromium && \

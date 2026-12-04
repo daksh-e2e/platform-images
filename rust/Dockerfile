@@ -29,15 +29,15 @@ ARG RUST_VERSION
 # ---------------------------------------------------------------------------
 FROM mirror.gcr.io/library/rust:${RUST_VERSION}-slim-trixie AS toolbuilder
 
-ARG BINSTALL_VERSION=1.21.1
+ARG BINSTALL_VERSION=1.29.0
 ARG CARGO_CHEF_VERSION=0.1.78
-ARG GRCOV_VERSION=0.10.7
-ARG SCCACHE_VERSION=0.17.0
-ARG CARGO_AUDIT_VERSION=0.22.2
+ARG GRCOV_VERSION=0.10.9
+ARG SCCACHE_VERSION=0.20.1
+ARG CARGO_AUDIT_VERSION=0.23.0
 # sha256 of cargo-audit-<target>-v<version>.tgz as published by rustsec.
 # Regenerate on a version bump: curl -fsSL <url> | sha256sum
-ARG CARGO_AUDIT_SHA256_AMD64=ab28a1bdb54db4d5d8ad5981cf1f959410370b3d28250dbd35f6a44248620e39
-ARG CARGO_AUDIT_SHA256_ARM64=c6603814ddaa45e51263dafd31c0ac98808f688d26f7395804f9670b0fd599dd
+ARG CARGO_AUDIT_SHA256_AMD64=b77993532b253fcbf550996d7716465ec3d734d4e74e7f87bfb65a19add0fb59
+ARG CARGO_AUDIT_SHA256_ARM64=00eff3158429b9629abe8748e971f29f99ee53d4cff54a25072cbb15167bdda8
 ARG TARGETARCH
 
 # curl | tar below — fail the build if curl fails rather than feeding tar nothing

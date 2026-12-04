@@ -13,8 +13,8 @@
 # (amd64 → x86_64, arm64 → aarch64).
 # =============================================================================
 
-ARG HELM_VERSION=4.2.3
-ARG VECTOR_VERSION=0.57.0
+ARG HELM_VERSION=4.3.2
+ARG VECTOR_VERSION=0.63.0
 
 FROM mirror.gcr.io/alpine/helm:${HELM_VERSION}
 
@@ -25,8 +25,8 @@ LABEL org.opencontainers.image.source="https://github.com/e2enetworks-oss/platfo
 ARG VECTOR_VERSION
 # sha256 of the vector release tarball per architecture.
 # Regenerate on a version bump: curl -fsSL <url> | sha256sum
-ARG VECTOR_SHA256_AMD64=b04fafcffcbeb3d43cbba587583dbe3338b24dd34256b3967fb15d137aff75f2
-ARG VECTOR_SHA256_ARM64=81cec5343e49985351e13f76ae3d550d7b0f0ac64fd4d88c07e3873bdfdf100a
+ARG VECTOR_SHA256_AMD64=f69d412daca83eb4bd7bf561c92202b2ddf29123a8766412866a3d3a9a11f2cf
+ARG VECTOR_SHA256_ARM64=aec0855c07d594639ffb658640e4ae0efe2fec3dbb9a402c495887f4eab0bd76
 ARG TARGETARCH
 
 # busybox ash needs -e and pipefail spelled out, or the checksum comparison
