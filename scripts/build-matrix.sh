@@ -90,7 +90,9 @@ cmd_resolve_dirs() {
   # "rust,bun/1.4" would resolve to "rust" alone.
   while read -r dir; do
     [ -n "$dir" ] || continue
-    if ! printf '%s\n' "$known" | grep -qxF "$dir"; then
+    # Here-string, not a pipe: under pipefail, grep -q exiting on the first
+    # match can SIGPIPE printf and turn a known directory into "unknown".
+    if ! grep -qxF "$dir" <<< "$known"; then
       echo "::error::unknown image directory '$dir'. Known: $(printf '%s' "$known" | tr '\n' ' ')" >&2
       return 1
     fi
