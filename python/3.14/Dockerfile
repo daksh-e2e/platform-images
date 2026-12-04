@@ -3,7 +3,8 @@
 # =============================================================================
 # Pre-baked CI image for Python services. Patch version floats on rebuild
 # (3.14-slim always resolves to the latest 3.14.x).
-# Differs from 3.11 only by libxml2/libxslt/libxmlsec headers.
+# Differs from 3.11 by MySQL, FreeType and libxml2/libxslt/libxmlsec headers
+# and the e2e-gpu /opt/wheels wheelhouse.
 #
 # Components:
 #   python 3.14 (slim)         — from official python image
@@ -17,7 +18,7 @@
 FROM mirror.gcr.io/library/python:3.14-slim
 
 LABEL org.opencontainers.image.source="https://github.com/e2enetworks-oss/platform-images" \
-      org.opencontainers.image.description="Python 3.14 CI base image (uv, pipenv, ansible, ruff, pytest, Django stack, libxmlsec)" \
+      org.opencontainers.image.description="Python 3.14 CI base image (uv, pipenv, ansible, ruff, pytest, Django stack, MySQL headers, libxmlsec, e2e-gpu wheelhouse)" \
       org.opencontainers.image.licenses="MIT"
 
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
@@ -47,21 +48,29 @@ RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends \
 # Linux wheels). This runs once per target architecture, so /opt/wheels
 # contains native amd64 or arm64 wheels and consumers can install with
 # source builds disabled.
-COPY wheelhouse-requirements.txt /tmp/wheelhouse-requirements.txt
+#
+# - PIP_NO_CACHE_DIR is unset, not set to 0: pip disables its cache for ANY
+#   value of that variable, so `=0` would leave the cache mount unused.
+# - A single `-r` install tolerates comments and blank lines in the pin list.
+# - wheelhouse-build-constraints.txt pins the isolated build backend, so these
+#   legacy sdists do not break when a newer setuptools drops an API they use.
+COPY wheelhouse-requirements.txt wheelhouse-build-constraints.txt /tmp/
 RUN --mount=type=cache,target=/root/.cache/pip,sharing=locked \
-    export PIP_NO_CACHE_DIR=0 PIP_DEFAULT_TIMEOUT=120 PIP_RETRIES=10 \
+    unset PIP_NO_CACHE_DIR \
+    && export PIP_DEFAULT_TIMEOUT=120 PIP_RETRIES=10 \
     && mkdir -p /opt/wheels \
-    && while IFS= read -r requirement; do \
-        python -m pip wheel \
-            --no-deps \
-            --wheel-dir=/opt/wheels \
-            "$requirement"; \
-    done < /tmp/wheelhouse-requirements.txt \
+    && python -m pip wheel \
+        --no-deps \
+        --build-constraint=/tmp/wheelhouse-build-constraints.txt \
+        --wheel-dir=/opt/wheels \
+        --requirement=/tmp/wheelhouse-requirements.txt \
     && cp /tmp/wheelhouse-requirements.txt /opt/wheels/requirements.txt \
-    && rm -f /tmp/wheelhouse-requirements.txt
+    && rm -f /tmp/wheelhouse-requirements.txt /tmp/wheelhouse-build-constraints.txt
 
-# Install all Python packages in a single layer
+# Install all Python packages in a single layer. --find-links reuses the
+# mysqlclient wheel built above instead of compiling it a second time.
 RUN pip install --no-cache-dir --no-compile --prefer-binary \
+    --find-links=/opt/wheels \
     pipenv \
     ansible \
     # Quality tools
