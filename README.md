@@ -23,7 +23,7 @@ FROM ghcr.io/e2enetworks-oss/rust:1.100.1-a1b2c3d
 |---|---|---|---|
 | `ghcr.io/e2enetworks-oss/python` | `python:3.11-<sha7>` | `python:3.11-latest` | Python, uv, pipenv, Ansible, Ruff, Pyright, Semgrep, pytest |
 | `ghcr.io/e2enetworks-oss/python` | `python:3.12-<sha7>` | `python:3.12-latest` | Python 3.12, Python CI tools, native build headers, and an e2e-gpu compatibility wheelhouse |
-| `ghcr.io/e2enetworks-oss/python` | `python:3.14-<sha7>` | `python:3.14-latest` | Python 3.14 and the Python CI tools |
+| `ghcr.io/e2enetworks-oss/python` | `python:3.14-<sha7>` | `python:3.14-latest` | Python 3.14, Python CI tools, native build headers, and an e2e-gpu compatibility wheelhouse |
 | `ghcr.io/e2enetworks-oss/rust` | `rust:1.100.1-<sha7>` | `rust:latest` | Rust, cargo-chef, grcov, sccache, cargo-audit, protobuf |
 | `ghcr.io/e2enetworks-oss/helm-vector` | `helm-vector:<sha7>` | `helm-vector:latest` | Helm, Vector, Bash, curl, OpenSSL |
 | `ghcr.io/e2enetworks-oss/bun` | `bun:1.4-<sha7>` | `bun:1.4-latest` | Bun 1.4, Git, SSH, curl, Make |
@@ -53,6 +53,24 @@ The wheelhouse is built and smoke-tested independently on `linux/amd64` and
 The `django-safedelete==0.3.2` wheel carries a narrow Django 4.2 import patch.
 It intentionally preserves the package's Boolean `deleted` field and legacy
 `safedelete_mixin_factory` API used by e2e-gpu.
+
+### Python 3.14 e2e-gpu wheelhouse
+
+The Python 3.14 image carries the same kind of `/opt/wheels` wheelhouse for the
+e2e-gpu Django 6.1 / Python 3.14 pins that PyPI does not publish as wheels:
+`mysqlclient` (no Linux wheels) and the sdist-only `kfp`, `kfp-server-api`,
+`django-crontab`, `bitmath`, `strip-hints`, `docopt` and `mandrill`. Use it the
+same way, including with source builds disabled:
+
+```sh
+uv pip install --no-build --find-links=/opt/wheels -r requirements.txt
+```
+
+The smoke test also installs e2e-gpu's other native pins (Django, cffi, NumPy,
+pandas, Pillow, Matplotlib, regex) with `--only-binary=:all:`, so a pin without
+a published Python 3.14 wheel for `linux/amd64` or `linux/arm64` fails the image
+build. No safedelete wheel is included: e2e-gpu vendors safedelete in its
+repository for Django 6.1.
 
 ## CI
 

@@ -87,7 +87,7 @@ test:  ## Smoke-test one image (runs it, checks key binaries)
 	@case "$(IMAGE)" in \
 		python/3.11) cmd="python --version && uv --version && ruff --version && pytest --version" ;; \
 		python/3.12) cmd="python312-smoke-test && uv --version && ruff --version && pytest --version && coverage --version && pkg-config --exists libffi && pkg-config --exists freetype2 && pkg-config --exists mysqlclient" ;; \
-		python/3.14) cmd="python --version && uv --version && ruff --version && pytest --version" ;; \
+		python/3.14) cmd="python314-smoke-test && uv --version && ruff --version && pytest --version && coverage --version && pkg-config --exists freetype2 && pkg-config --exists mysqlclient" ;; \
 		rust)        cmd="rustc --version && cargo --version && cargo-audit --version" ;; \
 		helm-vector) cmd="helm version && vector --version" ;; \
 		bun/1.4)     cmd="bun --version && git --version && make --version" ;; \

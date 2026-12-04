@@ -8,6 +8,7 @@
 # Components:
 #   python 3.14 (slim)         — from official python image
 #   uv, uvx                    — pinned, from official astral-sh image
+#   /opt/wheels                — e2e-gpu Python 3.14 compatibility wheels
 #   pipenv, ansible            — env + deploy tooling
 #   ruff, pyright, semgrep     — lint / typecheck / SAST
 #   pytest + django stack      — test + framework batteries
@@ -40,6 +41,24 @@ RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends \
     libxmlsec1-dev \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+
+# Build reusable wheels for e2e-gpu's Python 3.14 pins that PyPI does not
+# publish as wheels (sdist-only packages, and mysqlclient, which never ships
+# Linux wheels). This runs once per target architecture, so /opt/wheels
+# contains native amd64 or arm64 wheels and consumers can install with
+# source builds disabled.
+COPY wheelhouse-requirements.txt /tmp/wheelhouse-requirements.txt
+RUN --mount=type=cache,target=/root/.cache/pip,sharing=locked \
+    export PIP_NO_CACHE_DIR=0 PIP_DEFAULT_TIMEOUT=120 PIP_RETRIES=10 \
+    && mkdir -p /opt/wheels \
+    && while IFS= read -r requirement; do \
+        python -m pip wheel \
+            --no-deps \
+            --wheel-dir=/opt/wheels \
+            "$requirement"; \
+    done < /tmp/wheelhouse-requirements.txt \
+    && cp /tmp/wheelhouse-requirements.txt /opt/wheels/requirements.txt \
+    && rm -f /tmp/wheelhouse-requirements.txt
 
 # Install all Python packages in a single layer
 RUN pip install --no-cache-dir --no-compile --prefer-binary \
@@ -91,6 +110,11 @@ RUN pip install --no-cache-dir --no-compile --prefer-binary \
     wheel \
     && pipenv --version \
     && find /usr/local -type d -name __pycache__ -prune -exec rm -rf {} +
+
+# The same smoke test is run during both native architecture builds. Keeping it
+# in the final image also lets consumers verify a pulled manifest explicitly.
+COPY --chmod=0755 smoke-test.sh /usr/local/bin/python314-smoke-test
+RUN python314-smoke-test
 
 # Set working directory
 WORKDIR /app
