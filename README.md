@@ -70,8 +70,9 @@ uv pip install --no-build --find-links=/opt/wheels -r requirements.txt
 No safedelete wheel is included: e2e-gpu vendors safedelete in its repository
 for Django 6.1.
 
-The pins in `python/3.14/wheelhouse-requirements.txt` mirror e2e-gpu's
+The wheelhouse pins in `python/3.14/Dockerfile` mirror e2e-gpu's
 `requirements.txt`. When e2e-gpu changes one of those pins, change it here too.
+The image records them in `/opt/wheels/requirements.txt`.
 
 ### Python 3.14 distroless runtime
 

@@ -1,3 +1,0 @@
-# Build-backend pins for the isolated builds of wheelhouse-requirements.txt.
-# setuptools 81 removed pkg_resources, which legacy setup.py files can import.
-setuptools<81
