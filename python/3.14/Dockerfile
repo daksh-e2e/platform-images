@@ -21,7 +21,7 @@
 FROM mirror.gcr.io/library/python:3.14-slim-trixie
 
 LABEL org.opencontainers.image.source="https://github.com/e2enetworks-oss/platform-images" \
-      org.opencontainers.image.description="Python 3.14 CI base image (uv, pipenv, ansible, ruff, pytest, Django stack, MySQL headers, libxmlsec, e2e-gpu wheelhouse)" \
+      org.opencontainers.image.description="Python 3.14 CI base image (uv, pipenv, ansible, ruff, pytest, Django stack, libxmlsec)" \
       org.opencontainers.image.licenses="MIT"
 
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
