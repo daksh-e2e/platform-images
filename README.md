@@ -55,25 +55,6 @@ The `django-safedelete==0.3.2` wheel carries a narrow Django 4.2 import patch.
 It intentionally preserves the package's Boolean `deleted` field and legacy
 `safedelete_mixin_factory` API used by e2e-gpu.
 
-### Python 3.14 e2e-gpu wheelhouse
-
-The Python 3.14 image carries the same kind of `/opt/wheels` wheelhouse for the
-e2e-gpu Django 6.1 / Python 3.14 pins that PyPI does not publish as wheels:
-`mysqlclient` (no Linux wheels) and the sdist-only `kfp`, `kfp-server-api`,
-`django-crontab`, `bitmath`, `strip-hints`, `docopt` and `mandrill`. Use it the
-same way, including with source builds disabled:
-
-```sh
-uv pip install --no-build --find-links=/opt/wheels -r requirements.txt
-```
-
-No safedelete wheel is included: e2e-gpu vendors safedelete in its repository
-for Django 6.1.
-
-The wheelhouse pins in `python/3.14/Dockerfile` mirror e2e-gpu's
-`requirements.txt`. When e2e-gpu changes one of those pins, change it here too.
-The image records them in `/opt/wheels/requirements.txt`.
-
 ### Python 3.14 distroless runtime
 
 `python:3.14-distroless` is a base for **running** Python services, not for CI.
