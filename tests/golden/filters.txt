@@ -1,6 +1,7 @@
 python_3_11: 'python/3.11/**'
 python_3_12: 'python/3.12/**'
 python_3_14: 'python/3.14/**'
+python_3_14-distroless: 'python/3.14-distroless/**'
 rust: 'rust/**'
 helm-vector: 'helm-vector/**'
 bun_1_4: 'bun/1.4/**'

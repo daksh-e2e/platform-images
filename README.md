@@ -24,6 +24,7 @@ FROM ghcr.io/e2enetworks-oss/rust:1.100.1-a1b2c3d
 | `ghcr.io/e2enetworks-oss/python` | `python:3.11-<sha7>` | `python:3.11-latest` | Python, uv, pipenv, Ansible, Ruff, Pyright, Semgrep, pytest |
 | `ghcr.io/e2enetworks-oss/python` | `python:3.12-<sha7>` | `python:3.12-latest` | Python 3.12, Python CI tools, native build headers, and an e2e-gpu compatibility wheelhouse |
 | `ghcr.io/e2enetworks-oss/python` | `python:3.14-<sha7>` | `python:3.14-latest` | Python 3.14, Python CI tools, native build headers, and an e2e-gpu compatibility wheelhouse |
+| `ghcr.io/e2enetworks-oss/python` | `python:3.14-distroless-<sha7>` | `python:3.14-distroless-latest` | Runtime base, not CI: Python 3.14 on distroless Debian 13, no shell or package manager, non-root (65532), MySQL client library |
 | `ghcr.io/e2enetworks-oss/rust` | `rust:1.100.1-<sha7>` | `rust:latest` | Rust, cargo-chef, grcov, sccache, cargo-audit, protobuf |
 | `ghcr.io/e2enetworks-oss/helm-vector` | `helm-vector:<sha7>` | `helm-vector:latest` | Helm, Vector, Bash, curl, OpenSSL |
 | `ghcr.io/e2enetworks-oss/bun` | `bun:1.4-<sha7>` | `bun:1.4-latest` | Bun 1.4, Git, SSH, curl, Make |
@@ -71,6 +72,53 @@ pandas, Pillow, Matplotlib, regex) with `--only-binary=:all:`, so a pin without
 a published Python 3.14 wheel for `linux/amd64` or `linux/arm64` fails the image
 build. No safedelete wheel is included: e2e-gpu vendors safedelete in its
 repository for Django 6.1.
+
+### Python 3.14 distroless runtime
+
+`python:3.14-distroless` is a base for **running** Python services, not for CI.
+It is Google's `distroless/cc-debian13:nonroot` with Python 3.14 from the
+official `python:3.14-slim-trixie` image and the few shared libraries Python
+and `mysqlclient` need. It has:
+
+- no shell, no package manager and no pip, so someone who gets into a running
+  container has no tools to work with;
+- the distroless `nonroot` user (uid/gid 65532) as its default user;
+- `libmariadb3` with its authentication plugins, so `mysqlclient` connects to
+  MySQL 8 (`caching_sha2_password`).
+
+Install dependencies in a build stage on `python:3.14-slim-trixie` (same Debian
+13, same Python build) and copy the result in. A `python:3.14` image provides
+the e2e-gpu wheelhouse for that stage, so nothing has to be compiled:
+
+```dockerfile
+FROM mirror.gcr.io/library/python:3.14-slim-trixie AS build
+COPY --from=ghcr.io/e2enetworks-oss/python:3.14-<sha7> /opt/wheels /opt/wheels
+RUN python -m venv --without-pip /opt/venv
+COPY requirements.txt /tmp/requirements.txt
+RUN python -m pip --python /opt/venv/bin/python install --no-cache-dir \
+        --find-links=/opt/wheels -r /tmp/requirements.txt
+
+FROM ghcr.io/e2enetworks-oss/python:3.14-distroless-<sha7>
+COPY --from=build /opt/venv /opt/venv
+COPY app/ /app/
+WORKDIR /app
+ENTRYPOINT ["/opt/venv/bin/python"]
+CMD ["-m", "gunicorn", "--bind", "0.0.0.0:8000", "app.wsgi:application"]
+```
+
+Every command runs in exec form (`["…"]`), because there is no shell. For
+debugging a running pod, attach a temporary container with tools instead of
+adding a shell: `kubectl debug -it <pod> --image=busybox --target=<container>`.
+
+pip, ensurepip, idle, tkinter, readline, curses, dbm and the C headers are
+removed. The copied Debian packages keep their dpkg status entries, so Trivy
+still reports their CVEs. The image's smoke test checks all of the above, and
+consumers can re-run it on a pulled image:
+
+```sh
+docker run --rm ghcr.io/e2enetworks-oss/python:3.14-distroless-<sha7> \
+  /usr/local/lib/platform-images/python314-distroless-smoke-test.py
+```
 
 ## CI
 
