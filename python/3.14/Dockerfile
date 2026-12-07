@@ -109,7 +109,6 @@ RUN pip install --no-cache-dir --no-compile --prefer-binary \
     django-appconf==1.2.0 \
     django-cors-headers==4.9.0 \
     django-countries==9.1.0 \
-    django-dbtemplates==4.0 \
     django-extensions==4.1 \
     django-tinymce==5.0.0 \
     django-safedelete==1.5.0 \
