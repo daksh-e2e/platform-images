@@ -15,7 +15,12 @@ esac
 export UV_NO_CACHE=1
 
 smoke_venv=$(mktemp -d)
-trap 'rm -rf "$smoke_venv"' EXIT HUP INT TERM
+# Clean up on every exit. The signal traps only exit, which runs the EXIT
+# trap: trapping a signal with the cleanup alone would let the script carry on.
+trap 'rm -rf "$smoke_venv"' EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 uv venv --python python "$smoke_venv"
 

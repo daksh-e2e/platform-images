@@ -73,6 +73,11 @@ a published Python 3.14 wheel for `linux/amd64` or `linux/arm64` fails the image
 build. No safedelete wheel is included: e2e-gpu vendors safedelete in its
 repository for Django 6.1.
 
+The pins in `python/3.14/wheelhouse-requirements.txt` and in the smoke test's
+install list mirror e2e-gpu's `requirements.txt`. When e2e-gpu changes one of
+those pins, change it here too, or the smoke test keeps checking a version
+e2e-gpu no longer uses.
+
 ### Python 3.14 distroless runtime
 
 `python:3.14-distroless` is a base for **running** Python services, not for CI.
@@ -97,21 +102,28 @@ RUN python -m venv --without-pip /opt/venv
 COPY requirements.txt /tmp/requirements.txt
 RUN python -m pip --python /opt/venv/bin/python install --no-cache-dir \
         --find-links=/opt/wheels -r /tmp/requirements.txt
+COPY . /app/
+# Precompile here: at runtime the non-root user cannot write .pyc caches.
+RUN python -m compileall -q -j0 --invalidation-mode unchecked-hash /opt/venv /app
 
 FROM ghcr.io/e2enetworks-oss/python:3.14-distroless-<sha7>
 COPY --from=build /opt/venv /opt/venv
-COPY app/ /app/
+COPY --from=build /app /app
 WORKDIR /app
 ENTRYPOINT ["/opt/venv/bin/python"]
-CMD ["-m", "gunicorn", "--bind", "0.0.0.0:8000", "app.wsgi:application"]
+# myproject/wsgi.py, relative to /app
+CMD ["-m", "gunicorn", "--bind", "0.0.0.0:8000", "myproject.wsgi:application"]
 ```
 
 Every command runs in exec form (`["…"]`), because there is no shell. For
 debugging a running pod, attach a temporary container with tools instead of
 adding a shell: `kubectl debug -it <pod> --image=busybox --target=<container>`.
 
-pip, ensurepip, idle, tkinter, readline, curses, dbm and the C headers are
-removed. The copied Debian packages keep their dpkg status entries, so Trivy
+pip, ensurepip, idle, tkinter, readline, curses, the gdbm/ndbm backends of
+`dbm` and the C headers are removed. The pure-Python `dbm` package stays, so
+`shelve` (and Celery beat's default scheduler) work through `dbm.sqlite3`. The
+standard library is precompiled, because the non-root user cannot write
+bytecode caches at runtime. The copied Debian packages keep their dpkg status entries, so Trivy
 still reports their CVEs. The image's smoke test checks all of the above, and
 consumers can re-run it on a pulled image:
 

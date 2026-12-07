@@ -2,7 +2,10 @@
 # PYTHON CI/CD BASE IMAGE — Python 3.14
 # =============================================================================
 # Pre-baked CI image for Python services. Patch version floats on rebuild
-# (3.14-slim always resolves to the latest 3.14.x).
+# (3.14-slim-trixie always resolves to the latest 3.14.x). Debian is pinned to
+# 13 (trixie): /opt/wheels is installed into python:3.14-slim-trixie build
+# stages and run on python:3.14-distroless (Debian 13), so its mysqlclient wheel
+# must be built against the same glibc and libmariadb.
 # Differs from 3.11 by MySQL, FreeType and libxml2/libxslt/libxmlsec headers
 # and the e2e-gpu /opt/wheels wheelhouse.
 #
@@ -15,7 +18,7 @@
 #   pytest + django stack      — test + framework batteries
 # =============================================================================
 
-FROM mirror.gcr.io/library/python:3.14-slim
+FROM mirror.gcr.io/library/python:3.14-slim-trixie
 
 LABEL org.opencontainers.image.source="https://github.com/e2enetworks-oss/platform-images" \
       org.opencontainers.image.description="Python 3.14 CI base image (uv, pipenv, ansible, ruff, pytest, Django stack, MySQL headers, libxmlsec, e2e-gpu wheelhouse)" \

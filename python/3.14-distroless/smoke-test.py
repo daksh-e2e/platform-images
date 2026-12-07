@@ -5,7 +5,8 @@ Runs inside the image itself (there is no shell). Fails the build when:
 - it does not run as the distroless nonroot user;
 - any native module or copied shared library cannot be loaded;
 - the standard library's native pieces, CA certificates or time zones break;
-- the MySQL client library or its MySQL 8 auth plugin is missing.
+- the MySQL client library or its MySQL 8 auth plugin is missing;
+- the standard library is not precompiled, or shelve (dbm) does not work.
 """
 
 import ctypes
@@ -77,6 +78,31 @@ check(
 )
 ist_offset = datetime.datetime(2026, 1, 1, tzinfo=zoneinfo.ZoneInfo("Asia/Kolkata")).utcoffset()
 check(ist_offset == datetime.timedelta(hours=5, minutes=30), f"time zone data wrong: {ist_offset}")
+
+# The standard library is precompiled with the final /usr/local paths. Without
+# the .pyc files every process recompiles each stdlib module on start, because
+# the non-root user cannot write the caches.
+import importlib.util  # noqa: E402
+import json  # noqa: E402
+import logging  # noqa: E402
+import shelve  # noqa: E402
+import tempfile  # noqa: E402
+
+for module in (json, logging, shelve, ssl, zoneinfo):
+    cached = importlib.util.cache_from_source(module.__file__ or "")
+    check(os.path.exists(cached), f"no precompiled bytecode for {module.__name__}: {cached}")
+check(
+    logging.__spec__.loader.get_code("logging").co_filename.startswith("/usr/local/"),
+    "bytecode records the staging path instead of /usr/local",
+)
+
+# shelve works through the pure-Python dbm package (dbm.sqlite3), so Celery
+# beat's default PersistentScheduler can open its schedule file.
+with tempfile.TemporaryDirectory() as scratch:
+    with shelve.open(os.path.join(scratch, "schedule")) as db:
+        db["key"] = {"value": 1}
+    with shelve.open(os.path.join(scratch, "schedule")) as db:
+        check(db.get("key") == {"value": 1}, "shelve round trip failed")
 
 # MySQL client library, as mysqlclient (MySQLdb) loads it, plus the plugin
 # MySQL 8's default authentication needs.

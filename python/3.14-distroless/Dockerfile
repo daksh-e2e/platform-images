@@ -20,8 +20,15 @@
 #   libmariadb3 + auth plugins     — MySQL client library used by mysqlclient,
 #                                    including caching_sha2_password (MySQL 8)
 #
-# Left out on purpose: pip, ensurepip, idle, tkinter, readline, curses and
-# dbm (a server runtime needs none of them), and the C headers.
+# Left out on purpose: pip, ensurepip, idle, tkinter, readline, curses, the
+# gdbm/ndbm backends of dbm, and the C headers. A server runtime needs none of
+# them. The pure-Python dbm package stays, so shelve (and Celery beat's default
+# scheduler) still work through dbm.sqlite3.
+#
+# The standard library is precompiled to bytecode (unchecked-hash .pyc). The
+# image is read-only to its non-root user, so Python could never write those
+# caches itself, and every process start would otherwise recompile each
+# stdlib module it imports.
 # =============================================================================
 
 FROM mirror.gcr.io/library/python:3.14-slim-trixie AS python
@@ -47,10 +54,12 @@ RUN apt-get update -qq \
 # - a dpkg status entry per package in /var/lib/dpkg/status.d, the layout
 #   distroless uses, so image scanners such as Trivy still see these packages
 #   and their CVEs;
-# - /usr/local (Python) without pip, ensurepip, idle, tkinter, readline, curses,
-#   dbm and the headers.
-RUN mkdir -p /rootfs/var/lib/dpkg/status.d \
-    && for pkg in ${RUNTIME_PACKAGES}; do \
+#
+# The loop is a RUN step of its own, not part of an && chain: bash ignores
+# `set -e` inside a compound command that is followed by &&, so a failed
+# dpkg-query or cp would otherwise not stop the build.
+RUN mkdir -p /rootfs/var/lib/dpkg/status.d
+RUN for pkg in ${RUNTIME_PACKAGES}; do \
         dpkg-query --status "$pkg" > "/rootfs/var/lib/dpkg/status.d/${pkg}"; \
         dpkg-query --listfiles "$pkg" | while IFS= read -r path; do \
             case "$path" in \
@@ -66,8 +75,14 @@ RUN mkdir -p /rootfs/var/lib/dpkg/status.d \
                 cp -a "$path" "$dest"; \
             fi; \
         done; \
-    done \
-    && cp -a /usr/local /rootfs/usr/ \
+    done
+
+# - /usr/local (Python) without pip, ensurepip, idle, tkinter, readline,
+#   curses, the gdbm/ndbm backends and the headers, with the standard library
+#   precompiled. unchecked-hash .pyc files are never re-validated against the
+#   source, which is right for an image whose files cannot change. `-s/-p`
+#   record the final /usr/local paths (not /rootfs/...) for tracebacks.
+RUN cp -a /usr/local /rootfs/usr/ \
     && prefix=/rootfs/usr/local lib=/rootfs/usr/local/lib/python3.14 \
     && rm -rf "${prefix}/include" \
         "${prefix}"/bin/pip* "${prefix}"/bin/idle* "${prefix}"/bin/pydoc* \
@@ -75,11 +90,13 @@ RUN mkdir -p /rootfs/var/lib/dpkg/status.d \
         "${lib}"/site-packages/pip* \
         "${lib}/ensurepip" "${lib}/idlelib" "${lib}/tkinter" \
         "${lib}/turtledemo" "${lib}/turtle.py" "${lib}/curses" \
-        "${lib}/dbm" "${lib}"/config-3.14-* \
+        "${lib}"/config-3.14-* \
         "${lib}"/lib-dynload/_tkinter.* "${lib}"/lib-dynload/readline.* \
         "${lib}"/lib-dynload/_curses* "${lib}"/lib-dynload/_dbm.* \
         "${lib}"/lib-dynload/_gdbm.* \
-    && find /rootfs -type d -name __pycache__ -prune -exec rm -rf {} +
+    && find /rootfs -type d -name __pycache__ -prune -exec rm -rf {} + \
+    && python -m compileall -q -j0 --invalidation-mode unchecked-hash \
+        -s /rootfs -p / "${lib}"
 
 FROM gcr.io/distroless/cc-debian13:nonroot
 
