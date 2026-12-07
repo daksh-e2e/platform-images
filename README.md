@@ -64,44 +64,7 @@ and `mysqlclient` need. It has:
 
 - no shell, no package manager and no pip, so someone who gets into a running
   container has no tools to work with;
-- the distroless `nonroot` user (uid/gid 65532) as its default user;
-- `libmariadb3` with its authentication plugins, so `mysqlclient` connects to
-  MySQL 8 (`caching_sha2_password`).
-
-Install dependencies in a build stage on `python:3.14-slim-trixie` (same Debian
-13, same Python build) and copy the result in. A `python:3.14` image provides
-the e2e-gpu wheelhouse for that stage, so nothing has to be compiled:
-
-```dockerfile
-FROM mirror.gcr.io/library/python:3.14-slim-trixie AS build
-COPY --from=ghcr.io/e2enetworks-oss/python:3.14-<sha7> /opt/wheels /opt/wheels
-RUN python -m venv --without-pip /opt/venv
-COPY requirements.txt /tmp/requirements.txt
-RUN python -m pip --python /opt/venv/bin/python install --no-cache-dir \
-        --find-links=/opt/wheels -r /tmp/requirements.txt
-COPY . /app/
-# Precompile here: at runtime the non-root user cannot write .pyc caches.
-RUN python -m compileall -q -j0 --invalidation-mode unchecked-hash /opt/venv /app
-
-FROM ghcr.io/e2enetworks-oss/python:3.14-distroless-<sha7>
-COPY --from=build /opt/venv /opt/venv
-COPY --from=build /app /app
-WORKDIR /app
-ENTRYPOINT ["/opt/venv/bin/python"]
-# myproject/wsgi.py, relative to /app
-CMD ["-m", "gunicorn", "--bind", "0.0.0.0:8000", "myproject.wsgi:application"]
-```
-
-Every command runs in exec form (`["…"]`), because there is no shell. For
-debugging a running pod, attach a temporary container with tools instead of
-adding a shell: `kubectl debug -it <pod> --image=busybox --target=<container>`.
-
-pip, ensurepip, idle, tkinter, readline, curses, the gdbm/ndbm backends of
-`dbm` and the C headers are removed. The pure-Python `dbm` package stays, so
-`shelve` (and Celery beat's default scheduler) work through `dbm.sqlite3`. The
-standard library is precompiled, because the non-root user cannot write
-bytecode caches at runtime. The copied Debian packages keep their dpkg status
-entries, so Trivy still reports their CVEs.
+- the distroless `nonroot` user (uid/gid 65532) as its default user.
 
 ## CI
 

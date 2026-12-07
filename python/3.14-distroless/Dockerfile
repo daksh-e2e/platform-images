@@ -7,8 +7,7 @@
 #
 # Build applications in two stages: install dependencies into a venv on
 # python:3.14-slim-trixie (same Debian 13, same Python build), then COPY the
-# venv and the code onto this image. See "Python 3.14 distroless runtime" in
-# the README.
+# venv and the code onto this image.
 #
 # Components:
 #   distroless cc-debian13:nonroot — glibc, libgcc, libstdc++, OpenSSL,
