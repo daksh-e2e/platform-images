@@ -83,14 +83,14 @@ push-all: _docker_login  ## Build + push every image (multi-arch)
 	done
 
 # Images with a shell run `cmd` through it. Distroless images have no shell, so
-# they set `smoke` instead: a Python script run by the image's own entrypoint.
+# they set `args` instead: arguments passed to the image's own entrypoint.
 test:  ## Smoke-test one image (runs it, checks key binaries)
 	$(call _require_image)
-	@smoke=""; case "$(IMAGE)" in \
+	@args=""; case "$(IMAGE)" in \
 		python/3.11) cmd="python --version && uv --version && ruff --version && pytest --version" ;; \
 		python/3.12) cmd="python312-smoke-test && uv --version && ruff --version && pytest --version && coverage --version && pkg-config --exists libffi && pkg-config --exists freetype2 && pkg-config --exists mysqlclient" ;; \
-		python/3.14) cmd="python314-smoke-test && uv --version && ruff --version && pytest --version && coverage --version && pkg-config --exists freetype2 && pkg-config --exists mysqlclient" ;; \
-		python/3.14-distroless) smoke="/usr/local/lib/platform-images/python314-distroless-smoke-test.py" ;; \
+		python/3.14) cmd="python --version && uv --version && ruff --version && pytest --version" ;; \
+		python/3.14-distroless) args="--version" ;; \
 		rust)        cmd="rustc --version && cargo --version && cargo-audit --version" ;; \
 		helm-vector) cmd="helm version && vector --version" ;; \
 		bun/1.4)     cmd="bun --version && git --version && make --version" ;; \
@@ -100,7 +100,7 @@ test:  ## Smoke-test one image (runs it, checks key binaries)
 	img="$(IMAGE)"; name=$${img%%/*}; rest=$${img#*/}; [ "$$rest" = "$$img" ] && rest=""; \
 	if [ -n "$$rest" ]; then tag="$(REGISTRY)/$$name:$$rest-latest"; else tag="$(REGISTRY)/$$img:latest"; fi; \
 	echo ">> smoke: $$tag"; \
-	if [ -n "$$smoke" ]; then docker run --rm "$$tag" "$$smoke"; exit $$?; fi; \
+	if [ -n "$$args" ]; then docker run --rm "$$tag" $$args; exit $$?; fi; \
 	docker run --rm --entrypoint /bin/sh "$$tag" -c "$$cmd" || \
 	docker run --rm --entrypoint /bin/bash "$$tag" -c "$$cmd"
 

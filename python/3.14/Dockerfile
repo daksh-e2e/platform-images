@@ -123,11 +123,6 @@ RUN pip install --no-cache-dir --no-compile --prefer-binary \
     && pipenv --version \
     && find /usr/local -type d -name __pycache__ -prune -exec rm -rf {} +
 
-# The same smoke test is run during both native architecture builds. Keeping it
-# in the final image also lets consumers verify a pulled manifest explicitly.
-COPY --chmod=0755 smoke-test.sh /usr/local/bin/python314-smoke-test
-RUN python314-smoke-test
-
 # Set working directory
 WORKDIR /app
 

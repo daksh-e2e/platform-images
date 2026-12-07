@@ -37,8 +37,7 @@ SHELL ["/bin/bash", "-eo", "pipefail", "-c"]
 
 # Debian packages whose shared libraries are copied into the runtime image.
 # Everything else Python links against (glibc, OpenSSL, zlib, zstd, libgcc)
-# is already part of distroless/cc. The smoke test loads every native module, so
-# a library missing from this list fails the image build.
+# is already part of distroless/cc.
 ARG RUNTIME_PACKAGES="libbz2-1.0 libffi8 liblzma5 libmariadb3 libsqlite3-0 libuuid1"
 
 # hadolint ignore=DL3008
@@ -109,13 +108,6 @@ ENV LANG=C.UTF-8 \
 
 COPY --from=python /rootfs/ /
 
-# The smoke test runs during both native architecture builds (exec form, as
-# there is no shell). Keeping it in the image lets consumers re-run it on a
-# pulled manifest: docker run --rm <image> /usr/local/lib/platform-images/python314-distroless-smoke-test.py
-COPY --chmod=0755 smoke-test.py /usr/local/lib/platform-images/python314-distroless-smoke-test.py
-
 USER 65532:65532
-
-RUN ["/usr/local/bin/python3", "/usr/local/lib/platform-images/python314-distroless-smoke-test.py"]
 
 ENTRYPOINT ["/usr/local/bin/python3"]

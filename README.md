@@ -67,16 +67,11 @@ same way, including with source builds disabled:
 uv pip install --no-build --find-links=/opt/wheels -r requirements.txt
 ```
 
-The smoke test also installs e2e-gpu's other native pins (Django, cffi, NumPy,
-pandas, Pillow, Matplotlib, regex) with `--only-binary=:all:`, so a pin without
-a published Python 3.14 wheel for `linux/amd64` or `linux/arm64` fails the image
-build. No safedelete wheel is included: e2e-gpu vendors safedelete in its
-repository for Django 6.1.
+No safedelete wheel is included: e2e-gpu vendors safedelete in its repository
+for Django 6.1.
 
-The pins in `python/3.14/wheelhouse-requirements.txt` and in the smoke test's
-install list mirror e2e-gpu's `requirements.txt`. When e2e-gpu changes one of
-those pins, change it here too, or the smoke test keeps checking a version
-e2e-gpu no longer uses.
+The pins in `python/3.14/wheelhouse-requirements.txt` mirror e2e-gpu's
+`requirements.txt`. When e2e-gpu changes one of those pins, change it here too.
 
 ### Python 3.14 distroless runtime
 
@@ -123,14 +118,8 @@ pip, ensurepip, idle, tkinter, readline, curses, the gdbm/ndbm backends of
 `dbm` and the C headers are removed. The pure-Python `dbm` package stays, so
 `shelve` (and Celery beat's default scheduler) work through `dbm.sqlite3`. The
 standard library is precompiled, because the non-root user cannot write
-bytecode caches at runtime. The copied Debian packages keep their dpkg status entries, so Trivy
-still reports their CVEs. The image's smoke test checks all of the above, and
-consumers can re-run it on a pulled image:
-
-```sh
-docker run --rm ghcr.io/e2enetworks-oss/python:3.14-distroless-<sha7> \
-  /usr/local/lib/platform-images/python314-distroless-smoke-test.py
-```
+bytecode caches at runtime. The copied Debian packages keep their dpkg status
+entries, so Trivy still reports their CVEs.
 
 ## CI
 
